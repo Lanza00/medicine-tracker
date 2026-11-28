@@ -3,11 +3,13 @@
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { saveSettings } from "@/app/actions";
-import type { Settings } from "@/lib/types";
+import { SLOTS, SLOT_INFO, slotTime } from "@/lib/slots";
+import type { Settings, Slot } from "@/lib/types";
 
 export default function SettingsForm({ initial }: { initial: Settings }) {
-  const [am, setAm] = useState(initial.am_time);
-  const [pm, setPm] = useState(initial.pm_time);
+  const [times, setTimes] = useState<Record<Slot, string>>(
+    () => Object.fromEntries(SLOTS.map((s) => [s, slotTime(initial, s)])) as Record<Slot, string>,
+  );
   const [enabled, setEnabled] = useState(initial.reminders_enabled);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -16,7 +18,13 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
     e.preventDefault();
     setMsg(null);
     startTransition(async () => {
-      const res = await saveSettings(am, pm, enabled);
+      const res = await saveSettings({
+        am_time: times.AM,
+        noon_time: times.NOON,
+        pm_time: times.PM,
+        night_time: times.NIGHT,
+        reminders_enabled: enabled,
+      });
       setMsg(res.ok ? { ok: true, text: "Saved" } : { ok: false, text: res.error });
     });
   }
@@ -24,18 +32,21 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
   return (
     <form onSubmit={save} className="mt-4 space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="label" htmlFor="am">
-            ☀️ Morning
-          </label>
-          <input id="am" type="time" className="input" value={am} onChange={(e) => setAm(e.target.value)} required />
-        </div>
-        <div>
-          <label className="label" htmlFor="pm">
-            🌙 Evening
-          </label>
-          <input id="pm" type="time" className="input" value={pm} onChange={(e) => setPm(e.target.value)} required />
-        </div>
+        {SLOTS.map((s) => (
+          <div key={s}>
+            <label className="label" htmlFor={`time-${s}`}>
+              {SLOT_INFO[s].emoji} {SLOT_INFO[s].label}
+            </label>
+            <input
+              id={`time-${s}`}
+              type="time"
+              className="input"
+              value={times[s]}
+              onChange={(e) => setTimes((cur) => ({ ...cur, [s]: e.target.value }))}
+              required
+            />
+          </div>
+        ))}
       </div>
 
       <label className="flex items-center justify-between rounded-xl bg-sky px-4 py-3">

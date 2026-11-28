@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { addDays, nowParts } from "./dates";
+import { DEFAULT_SETTINGS } from "./slots";
 import type { DoseLog, DoseStatus, Medicine, Pet, PetMedication, PetMedicationFull, Settings, Slot } from "./types";
 
 /**
@@ -58,7 +59,7 @@ function seedState(today: string): DemoState {
       { id: M.probio, name: "Probiotic", description: "Gut health" },
     ],
     meds: [
-      med("00000000-0000-4000-8000-000000000021", P.milo, M.amox, "1/2 tab", ["AM", "PM"], addDays(today, -6), addDays(today, 7)),
+      med("00000000-0000-4000-8000-000000000021", P.milo, M.amox, "1/2 tab", ["AM", "NOON", "PM"], addDays(today, -6), addDays(today, 7)),
       med("00000000-0000-4000-8000-000000000022", P.milo, M.omega, "1 pump", ["AM"], addDays(today, -30), null),
       med("00000000-0000-4000-8000-000000000023", P.coco, M.melox, "0.5 ml", ["PM"], addDays(today, -20), null),
       med("00000000-0000-4000-8000-000000000024", P.coco, M.probio, "1 sachet", ["AM"], addDays(today, -30), null),
@@ -67,7 +68,7 @@ function seedState(today: string): DemoState {
       med("00000000-0000-4000-8000-000000000026", P.oreo, M.melox, "0.1 ml", ["AM"], addDays(today, -30), addDays(today, -15)),
     ],
     logs: {},
-    settings: { am_time: "08:00", pm_time: "20:00", reminders_enabled: true },
+    settings: { ...DEFAULT_SETTINGS },
   };
 }
 
@@ -170,7 +171,8 @@ export async function demoGetMedicines(): Promise<Medicine[]> {
 }
 
 export async function demoGetSettings(): Promise<Settings> {
-  return (await read()).settings;
+  // Visitors from before Afternoon/Night existed have only AM/PM times saved.
+  return { ...DEFAULT_SETTINGS, ...(await read()).settings };
 }
 
 export async function demoGetMedications(petId?: string): Promise<PetMedicationFull[]> {

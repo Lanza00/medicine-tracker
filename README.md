@@ -9,11 +9,11 @@ No login. One client, one database. Phone-first, installable as an app (PWA) wit
 
 | Screen | What it does |
 |---|---|
-| **Today** | Tabs: All + one per pet. Doses grouped Morning / Evening. Tap the circle to tick. Note button → add a note or **Skip** with a reason. Arrows move between days. |
+| **Today** | Tabs: All + one per pet. Doses grouped Morning / Afternoon / Evening / Night. Tap the circle to tick. Note button → add a note or **Skip** with a reason. Arrows move between days. |
 | **Pets** | List pets, add a pet. Open a pet to add / stop / delete medicine. |
-| **Add medicine** | Pick an existing medicine or create a new one. Amount is free text (`0.125`, `1/8 tab`). Choose AM / PM, start date, optional end date. |
+| **Add medicine** | Pick an existing medicine or create a new one. Amount is free text (`0.125`, `1/8 tab`). Choose any of Morning / Afternoon / Evening / Night (e.g. all three of Morning, Afternoon, Evening = 3× a day), start date, how many days or ongoing. |
 | **History** | Last 7 / 14 / 30 days, filter by pet, **CSV export**. |
-| **Settings** | Reminder times, on/off, turn on notifications for this phone, send a test. |
+| **Settings** | Reminder time for each of the 4 times of day, on/off, turn on notifications for this phone, send a test. |
 
 ## 1. Run locally
 
@@ -29,6 +29,7 @@ npm run dev                    # http://localhost:3000
 2. **SQL Editor → New query**, paste `supabase/schema.sql`, **Run**.
    Already set up before pet photos were added? Also run `supabase/migrations/20261122_pet_photos.sql`
    (adds the `photo_url` column and the public `pet-photos` storage bucket).
+   Set up before Afternoon / Night times were added? Also run `supabase/migrations/20261128_more_dose_times.sql`.
 3. **Project Settings → API**: copy the Project URL and the **service_role** key into `.env.local`:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`  ← server only, never expose it
@@ -55,7 +56,7 @@ CRON_SECRET=<long random string>
 ```
 
 Reminder rules (Malaysia time by default, change with `NEXT_PUBLIC_TZ`):
-- After the slot time (default AM 08:00, PM 20:00), if doses are still not ticked → one push listing who/what.
+- After each time of day (default Morning 08:00, Afternoon 14:00, Evening 20:00, Night 23:00), if doses are still not ticked → one push listing who/what.
 - One more nudge after 30 minutes, then stop (max 2 per slot per day).
 - Stops 3 hours after the slot time. Ticked or skipped doses are never reminded.
 

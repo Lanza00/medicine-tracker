@@ -1,5 +1,6 @@
 import { getDosesForRange } from "@/lib/data";
 import { addDays, nowParts } from "@/lib/dates";
+import { SLOT_INFO } from "@/lib/slots";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
         d.medicineName,
         d.description,
         d.amount,
-        d.slot,
+        SLOT_INFO[d.slot].label,
         status,
         d.remark,
       ]);

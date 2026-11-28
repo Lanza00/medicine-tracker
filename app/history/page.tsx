@@ -5,6 +5,7 @@ import SetupNotice from "@/components/SetupNotice";
 import { buildRange, forPet, getLogs, getMedications, getPets } from "@/lib/data";
 import { addDays, formatLong, nowParts } from "@/lib/dates";
 import { hasSupabaseEnv } from "@/lib/supabase";
+import { SLOT_INFO } from "@/lib/slots";
 
 export const dynamic = "force-dynamic";
 
@@ -110,7 +111,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
                     const missed = !d.status && date < today;
                     return (
                       <li key={d.key} className="flex items-center gap-3 px-4 py-2.5">
-                        <span className="w-7 text-xs font-extrabold text-muted">{d.slot}</span>
+                        <span className="w-10 shrink-0 text-xs font-extrabold text-muted">{SLOT_INFO[d.slot].short}</span>
                         <div className="min-w-0 flex-1">
                           <p className="flex items-center gap-1.5 text-sm font-bold">
                             <PetAvatar id={d.petId} emoji={d.petEmoji} photo={d.petPhoto} size={20} />

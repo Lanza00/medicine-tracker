@@ -3,19 +3,27 @@
 import { useMemo, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, MessageSquareText, Moon, PawPrint, SkipForward, Sun, X } from "lucide-react";
+import { Check, CloudSun, MessageSquareText, Moon, MoonStar, PawPrint, SkipForward, Sun, X } from "lucide-react";
 import { setDose } from "@/app/actions";
 import PetAvatar from "@/components/PetAvatar";
+import { SLOTS, SLOT_INFO } from "@/lib/slots";
 import type { Dose, DoseStatus, Slot } from "@/lib/types";
+
+const SLOT_ICON: Record<Slot, React.ReactNode> = {
+  AM: <Sun size={18} className="text-peach" />,
+  NOON: <CloudSun size={18} className="text-peach" />,
+  PM: <Moon size={18} className="text-brand" />,
+  NIGHT: <MoonStar size={18} className="text-brand-dark" />,
+};
 
 type Props = {
   doses: Dose[];
   showPet: boolean;
-  amLabel: string;
-  pmLabel: string;
+  /** Display time for each slot, e.g. { AM: "8:00 AM", ... } */
+  timeLabels: Record<Slot, string>;
 };
 
-export default function DoseList({ doses, showPet, amLabel, pmLabel }: Props) {
+export default function DoseList({ doses, showPet, timeLabels }: Props) {
   // Optimistic copy of the server's doses. A tap shows instantly; once every pending save has
   // finished, React switches back to the fresh server data (or the old value if a save failed).
   // Unlike copying props into state, this never flickers when several doses are tapped quickly.
@@ -33,7 +41,7 @@ export default function DoseList({ doses, showPet, amLabel, pmLabel }: Props) {
 
   const groups = useMemo(
     () =>
-      (["AM", "PM"] as Slot[])
+      SLOTS
         .map((slot) => ({ slot, list: items.filter((d) => d.slot === slot) }))
         .filter((g) => g.list.length > 0),
     [items],
@@ -93,15 +101,9 @@ export default function DoseList({ doses, showPet, amLabel, pmLabel }: Props) {
       {groups.map(({ slot, list }) => (
         <section key={slot} className="mt-6">
           <div className="mb-2 flex items-center gap-2 px-1">
-            {slot === "AM" ? (
-              <Sun size={18} className="text-peach" />
-            ) : (
-              <Moon size={18} className="text-brand" />
-            )}
-            <h2 className="text-sm font-extrabold">{slot === "AM" ? "Morning" : "Evening"}</h2>
-            <span className="text-xs font-semibold text-muted">
-              {slot === "AM" ? amLabel : pmLabel}
-            </span>
+            {SLOT_ICON[slot]}
+            <h2 className="text-sm font-extrabold">{SLOT_INFO[slot].label}</h2>
+            <span className="text-xs font-semibold text-muted">{timeLabels[slot]}</span>
           </div>
           <ul className="space-y-2.5">
             {list.map((d) => (
@@ -250,7 +252,7 @@ function NoteSheet({
               <div className="min-w-0">
                 <p className="truncate text-lg font-extrabold">{dose.medicineName}</p>
                 <p className="text-xs font-semibold text-muted">
-                  {dose.petName} · {dose.slot === "AM" ? "Morning" : "Evening"} · {dose.amount}
+                  {dose.petName} · {SLOT_INFO[dose.slot].label} · {dose.amount}
                 </p>
               </div>
               <button onClick={onClose} aria-label="Close" className="rounded-full p-2 text-muted hover:bg-sky">

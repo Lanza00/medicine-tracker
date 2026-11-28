@@ -5,6 +5,7 @@ import { Check, Plus } from "lucide-react";
 import { addMedication, updateMedication } from "@/app/actions";
 import type { Medicine, PetMedicationFull, Slot } from "@/lib/types";
 import { addDays, formatFull } from "@/lib/dates";
+import { SLOTS, SLOT_INFO, SLOT_ORDER } from "@/lib/slots";
 
 const NEW = "__new__";
 
@@ -15,7 +16,7 @@ function courseDays(start: string, end: string): number {
 
 /**
  * Add a medicine to a pet, or, with `edit`, change an existing one
- * (amount, AM/PM, start date, how long). The medicine itself can't be swapped
+ * (amount, times of day, start date, how long). The medicine itself can't be swapped
  * when editing, so its logged history stays meaningful.
  */
 export default function AddMedicineForm({
@@ -59,13 +60,19 @@ export default function AddMedicineForm({
   const end = !ongoing && validDays && validStart ? addDays(start, dayCount - 1) : null;
 
   function toggle(s: Slot) {
-    setSlots((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
+    setSlots((cur) =>
+      (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]).sort((a, b) => SLOT_ORDER[a] - SLOT_ORDER[b]),
+    );
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setDone(false);
+    if (slots.length === 0) {
+      setError("Pick at least one time of day.");
+      return;
+    }
     if (!validStart) {
       setError("Pick a start date.");
       return;
@@ -178,7 +185,7 @@ export default function AddMedicineForm({
       <div>
         <span className="label">When</span>
         <div className="grid grid-cols-2 gap-2">
-          {(["AM", "PM"] as Slot[]).map((s) => (
+          {SLOTS.map((s) => (
             <button
               key={s}
               type="button"
@@ -190,10 +197,15 @@ export default function AddMedicineForm({
                   : "border-line bg-white text-muted"
               }`}
             >
-              {s === "AM" ? "☀️ Morning (AM)" : "🌙 Evening (PM)"}
+              {SLOT_INFO[s].emoji} {SLOT_INFO[s].label}
             </button>
           ))}
         </div>
+        <p className="mt-1.5 px-1 text-xs font-semibold text-muted">
+          {slots.length === 0
+            ? "Pick when to give it."
+            : `${slots.length}× a day. Reminder times are set in Settings.`}
+        </p>
       </div>
 
       <div>

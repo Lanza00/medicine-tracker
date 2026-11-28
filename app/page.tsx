@@ -6,6 +6,8 @@ import SetupNotice from "@/components/SetupNotice";
 import { buildDoses, forPet, getLogs, getMedications, getPets, getSettings } from "@/lib/data";
 import { addDays, formatLong, formatTime12, isDateKey, nowParts } from "@/lib/dates";
 import { hasSupabaseEnv } from "@/lib/supabase";
+import { SLOTS, slotTime } from "@/lib/slots";
+import type { Slot } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -99,8 +101,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       <DoseList
         doses={doses}
         showPet={!petId}
-        amLabel={formatTime12(settings.am_time)}
-        pmLabel={formatTime12(settings.pm_time)}
+        timeLabels={
+          Object.fromEntries(SLOTS.map((s) => [s, formatTime12(slotTime(settings, s))])) as Record<Slot, string>
+        }
       />
     </>
   );

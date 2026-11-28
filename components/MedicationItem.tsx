@@ -5,6 +5,7 @@ import { Pencil, Pill, StopCircle, Trash2 } from "lucide-react";
 import { deleteMedication, stopMedication } from "@/app/actions";
 import AddMedicineForm from "@/components/AddMedicineForm";
 import { formatFull } from "@/lib/dates";
+import { SLOT_INFO, SLOT_ORDER } from "@/lib/slots";
 import type { PetMedicationFull } from "@/lib/types";
 
 export default function MedicationItem({
@@ -47,11 +48,16 @@ export default function MedicationItem({
           ) : null}
           <div className="mt-2 flex flex-wrap gap-1.5">
             <span className="rounded-full bg-sky px-2.5 py-1 text-xs font-bold">{med.amount}</span>
-            {med.slots.map((s) => (
-              <span key={s} className="rounded-full bg-peach-soft px-2.5 py-1 text-xs font-bold text-orange-700">
-                {s}
-              </span>
-            ))}
+            {[...med.slots]
+              .sort((a, b) => SLOT_ORDER[a] - SLOT_ORDER[b])
+              .map((s) => (
+                <span key={s} className="rounded-full bg-peach-soft px-2.5 py-1 text-xs font-bold text-orange-700">
+                  {SLOT_INFO[s].emoji} {SLOT_INFO[s].label}
+                </span>
+              ))}
+            {med.slots.length > 1 ? (
+              <span className="rounded-full bg-sky px-2.5 py-1 text-xs font-bold">{med.slots.length}× a day</span>
+            ) : null}
           </div>
           <p className="mt-2 text-xs font-semibold text-muted">{range}</p>
         </div>

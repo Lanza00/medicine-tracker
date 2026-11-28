@@ -3,7 +3,8 @@ import { isDemo } from "@/lib/demoMode";
 import { getDosesForDate, getSettings } from "@/lib/data";
 import { hmToMinutes, nowParts } from "@/lib/dates";
 import { sendPushToAll } from "@/lib/push";
-import type { Dose, Slot } from "@/lib/types";
+import { SLOTS, SLOT_INFO, slotTime } from "@/lib/slots";
+import type { Dose } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -45,8 +46,8 @@ export async function GET(req: Request) {
   const doses = await getDosesForDate(date);
   const results: Record<string, unknown> = {};
 
-  for (const slot of ["AM", "PM"] as Slot[]) {
-    const slotMin = hmToMinutes(slot === "AM" ? settings.am_time : settings.pm_time);
+  for (const slot of SLOTS) {
+    const slotMin = hmToMinutes(slotTime(settings, slot));
     if (nowMin < slotMin || nowMin >= slotMin + WINDOW_MIN) {
       results[slot] = "outside window";
       continue;
@@ -75,7 +76,7 @@ export async function GET(req: Request) {
       continue;
     }
 
-    const label = slot === "AM" ? "Morning" : "Evening";
+    const label = SLOT_INFO[slot].label;
     const r = await sendPushToAll({
       title: sentCount === 0 ? `💊 ${label} medicine time` : `⏰ Still pending: ${label} medicine`,
       body: summarize(pending),

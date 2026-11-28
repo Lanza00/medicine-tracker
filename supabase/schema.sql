@@ -33,11 +33,11 @@ create table if not exists public.pet_medications (
   pet_id uuid not null references public.pets(id) on delete cascade,
   medicine_id uuid not null references public.medicines(id) on delete restrict,
   amount text not null default '1',                 -- free text, e.g. '0.125' or '1/8 tab'
-  slots text[] not null default array['AM','PM'],   -- subset of AM, PM
+  slots text[] not null default array['AM','PM'],   -- subset of AM, NOON, PM, NIGHT
   start_date date not null default current_date,
   end_date date,                                    -- null = no end date
   active boolean not null default true,
-  constraint slots_valid check (slots <@ array['AM','PM'] and cardinality(slots) > 0)
+  constraint slots_valid check (slots <@ array['AM','NOON','PM','NIGHT'] and cardinality(slots) > 0)
 );
 create index if not exists pet_medications_pet_idx on public.pet_medications (pet_id);
 
@@ -46,7 +46,7 @@ create table if not exists public.dose_logs (
   id uuid primary key default gen_random_uuid(),
   pet_medication_id uuid not null references public.pet_medications(id) on delete cascade,
   date date not null,
-  slot text not null check (slot in ('AM','PM')),
+  slot text not null check (slot in ('AM','NOON','PM','NIGHT')),
   status text not null check (status in ('taken','skipped')),
   remark text not null default '',
   logged_at timestamptz not null default now(),
@@ -58,7 +58,9 @@ create index if not exists dose_logs_date_idx on public.dose_logs (date);
 create table if not exists public.settings (
   id int primary key default 1 check (id = 1),
   am_time text not null default '08:00',
+  noon_time text not null default '14:00',
   pm_time text not null default '20:00',
+  night_time text not null default '23:00',
   reminders_enabled boolean not null default true
 );
 insert into public.settings (id) values (1) on conflict do nothing;
@@ -75,7 +77,7 @@ create table if not exists public.push_subscriptions (
 -- Tracks reminders already sent so we nudge at most twice per slot per day
 create table if not exists public.reminder_state (
   date date not null,
-  slot text not null check (slot in ('AM','PM')),
+  slot text not null check (slot in ('AM','NOON','PM','NIGHT')),
   sent_count int not null default 0,
   last_sent_at timestamptz,
   primary key (date, slot)

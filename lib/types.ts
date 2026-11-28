@@ -1,4 +1,5 @@
-export type Slot = "AM" | "PM";
+/** Morning, Afternoon, Evening, Night (labels in lib/slots.ts). */
+export type Slot = "AM" | "NOON" | "PM" | "NIGHT";
 export type DoseStatus = "taken" | "skipped";
 
 export type Pet = {
@@ -59,6 +60,8 @@ export type Dose = {
 
 export type Settings = {
   am_time: string;
+  noon_time: string;
   pm_time: string;
+  night_time: string;
   reminders_enabled: boolean;
 };

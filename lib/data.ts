@@ -2,6 +2,7 @@ import { db } from "./supabase";
 import { isDemo } from "./demoMode";
 import * as demo from "./demo";
 import { addDays } from "./dates";
+import { DEFAULT_SETTINGS, SLOT_ORDER } from "./slots";
 import type {
   Dose,
   DoseLog,
@@ -11,8 +12,6 @@ import type {
   Settings,
   Slot,
 } from "./types";
-
-const SLOT_ORDER: Record<Slot, number> = { AM: 0, PM: 1 };
 
 export async function getPets(includeArchived = false): Promise<Pet[]> {
   if (isDemo()) return demo.demoGetPets(includeArchived);
@@ -45,10 +44,11 @@ export async function getSettings(): Promise<Settings> {
   if (isDemo()) return demo.demoGetSettings();
   const { data } = await db()
     .from("settings")
-    .select("am_time,pm_time,reminders_enabled")
+    .select("*")
     .eq("id", 1)
     .maybeSingle();
-  return (data as Settings | null) ?? { am_time: "08:00", pm_time: "20:00", reminders_enabled: true };
+  // select("*") so the app keeps working before the new-times migration is run.
+  return { ...DEFAULT_SETTINGS, ...((data as Partial<Settings> | null) ?? {}) };
 }
 
 type MedRow = {

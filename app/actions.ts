@@ -7,7 +7,8 @@ import { nowParts, isDateKey, addDays } from "@/lib/dates";
 import { sendPushToAll } from "@/lib/push";
 import { DEMO_DISABLED, isDemo } from "@/lib/demoMode";
 import * as demo from "@/lib/demo";
-import type { DoseStatus, Slot } from "@/lib/types";
+import { SLOTS, isSlot } from "@/lib/slots";
+import type { DoseStatus, Settings, Slot } from "@/lib/types";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -17,6 +18,10 @@ function refresh() {
 
 function fail(e: unknown): Result {
   const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : "Something went wrong";
+  // The database still only allows AM/PM: the new dose times need their migration.
+  if (/slots_valid|slot_check/.test(msg)) {
+    return { ok: false, error: "Afternoon and Night need a database update: run supabase/migrations/20261128_more_dose_times.sql in Supabase." };
+  }
   return { ok: false, error: msg };
 }
 
@@ -31,7 +36,7 @@ export async function setDose(
   remark: string,
 ): Promise<Result> {
   try {
-    if (!isDateKey(date) || (slot !== "AM" && slot !== "PM")) return { ok: false, error: "Invalid dose" };
+    if (!isDateKey(date) || !isSlot(slot)) return { ok: false, error: "Invalid dose" };
     if (isDemo()) {
       await demo.demoSetDose(petMedicationId, date, slot, status, remark);
       refresh();
@@ -237,8 +242,8 @@ export type AddMedicationInput = {
 
 export async function addMedication(input: AddMedicationInput): Promise<Result> {
   try {
-    const slots = input.slots.filter((s) => s === "AM" || s === "PM");
-    if (slots.length === 0) return { ok: false, error: "Pick at least one time (AM or PM)." };
+    const slots = SLOTS.filter((s) => input.slots.includes(s)); // valid, no repeats, in day order
+    if (slots.length === 0) return { ok: false, error: "Pick at least one time of day." };
     if (!isDateKey(input.startDate)) return { ok: false, error: "Start date is invalid." };
     if (input.endDate && (!isDateKey(input.endDate) || input.endDate < input.startDate))
       return { ok: false, error: "End date must be on or after the start date." };
@@ -295,11 +300,11 @@ export type UpdateMedicationInput = {
   endDate: string | null;
 };
 
-/** Edit a pet's medicine: amount, AM/PM, start date and end date. Logged doses are kept. */
+/** Edit a pet's medicine: amount, times of day, start date and end date. Logged doses are kept. */
 export async function updateMedication(id: string, input: UpdateMedicationInput): Promise<Result> {
   try {
-    const slots = input.slots.filter((s) => s === "AM" || s === "PM");
-    if (slots.length === 0) return { ok: false, error: "Pick at least one time (AM or PM)." };
+    const slots = SLOTS.filter((s) => input.slots.includes(s)); // valid, no repeats, in day order
+    if (slots.length === 0) return { ok: false, error: "Pick at least one time of day." };
     if (!isDateKey(input.startDate)) return { ok: false, error: "Start date is invalid." };
     if (input.endDate && (!isDateKey(input.endDate) || input.endDate < input.startDate))
       return { ok: false, error: "End date must be on or after the start date." };
@@ -368,19 +373,24 @@ export async function deleteMedication(id: string): Promise<Result> {
 
 /* ---------- Settings & push ---------- */
 
-export async function saveSettings(amTime: string, pmTime: string, enabled: boolean): Promise<Result> {
+export async function saveSettings(settings: Settings): Promise<Result> {
   try {
     const ok = /^\d{2}:\d{2}$/;
-    if (!ok.test(amTime) || !ok.test(pmTime)) return { ok: false, error: "Invalid time." };
+    const { am_time, noon_time, pm_time, night_time } = settings;
+    if (![am_time, noon_time, pm_time, night_time].every((t) => ok.test(t))) return { ok: false, error: "Invalid time." };
+    const clean: Settings = { am_time, noon_time, pm_time, night_time, reminders_enabled: !!settings.reminders_enabled };
     if (isDemo()) {
-      await demo.demoSaveSettings({ am_time: amTime, pm_time: pmTime, reminders_enabled: enabled });
+      await demo.demoSaveSettings(clean);
       refresh();
       return { ok: true };
     }
-    const { error } = await db()
-      .from("settings")
-      .upsert({ id: 1, am_time: amTime, pm_time: pmTime, reminders_enabled: enabled });
-    if (error) throw error;
+    const { error } = await db().from("settings").upsert({ id: 1, ...clean });
+    if (error) {
+      if (/noon_time|night_time/.test(error.message)) {
+        throw new Error("Run supabase/migrations/20261128_more_dose_times.sql in Supabase first.");
+      }
+      throw error;
+    }
     refresh();
     return { ok: true };
   } catch (e) {
